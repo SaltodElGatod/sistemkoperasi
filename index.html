@@ -1,0 +1,1329 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Peta Koperasi Ternate</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #172033;
+            background: #eef4f8;
+        }
+
+        .page {
+            min-height: 100vh;
+            padding: 18px;
+            background:
+                linear-gradient(135deg, rgba(12, 93, 122, 0.10), transparent 36%),
+                linear-gradient(160deg, #f8fbfd 0%, #eef4f8 48%, #e5eef4 100%);
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 82px;
+            margin-bottom: 16px;
+            padding: 16px 20px;
+            border: 1px solid #d7e3ea;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 14px 38px rgba(18, 38, 63, 0.10);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+            flex: 0 0 auto;
+            border-radius: 8px;
+            background: #ffffff;
+            padding: 5px;
+            box-shadow: inset 0 0 0 1px #e0e7ef, 0 10px 24px rgba(11, 95, 121, 0.10);
+        }
+
+        .topbar h1 {
+            margin: 0 0 5px;
+            font-size: 25px;
+            line-height: 1.15;
+            color: #0f2f44;
+        }
+
+        .topbar p {
+            margin: 0;
+            color: #607083;
+            line-height: 1.45;
+        }
+
+        .topbar-summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .summary-pill {
+            display: inline-flex;
+            align-items: center;
+            min-height: 34px;
+            padding: 7px 11px;
+            border: 1px solid #d7e3ea;
+            border-radius: 8px;
+            color: #0b5f79;
+            background: #f5fbfd;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 300px minmax(420px, 1fr) 360px;
+            gap: 16px;
+            min-height: calc(100vh - 132px);
+        }
+
+        .left-panel,
+        .right-panel {
+            min-height: 0;
+        }
+
+        .left-panel,
+        .card,
+        .right-note,
+        .selected-meta {
+            border: 1px solid #d7e3ea;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 18px 44px rgba(18, 38, 63, 0.10);
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 18px;
+            overflow: hidden;
+        }
+
+        .left-panel__section {
+            min-height: 0;
+        }
+
+        .left-dd-title,
+        .panel-title {
+            margin-bottom: 10px;
+            font-size: 15px;
+            font-weight: 900;
+            color: #0f2f44;
+        }
+
+        .booking-hint {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .search-box {
+            margin: 14px 0;
+        }
+
+        .search-input {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 13px;
+            border: 1px solid #cbdbe5;
+            border-radius: 8px;
+            color: #172033;
+            background: #fbfdff;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #168aad;
+            box-shadow: 0 0 0 3px rgba(22, 138, 173, 0.14);
+        }
+
+        .search-meta {
+            margin-top: 7px;
+            color: #6b7c8f;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .lapangan-list {
+            max-height: 390px;
+            overflow-y: auto;
+            padding-right: 6px;
+            scrollbar-color: #9eb9c8 #eef4f8;
+            scrollbar-width: thin;
+        }
+
+        .lapangan-item {
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 12px 13px;
+            border: 1px solid #dfe8ef;
+            border-radius: 8px;
+            color: #203044;
+            background: linear-gradient(180deg, #ffffff 0%, #f7fbfd 100%);
+            cursor: pointer;
+            text-align: left;
+            font-weight: 800;
+            line-height: 1.25;
+            box-shadow: 0 1px 0 rgba(18, 38, 63, 0.03);
+        }
+
+        .lapangan-item:hover,
+        .lapangan-item.is-active {
+            border-color: #58a6bf;
+            color: #0b5f79;
+            background: #eaf8fc;
+            box-shadow: inset 4px 0 0 #168aad;
+        }
+
+        .selected-meta__label {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .selected-meta {
+            padding: 14px;
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.45;
+            background: linear-gradient(180deg, #ffffff 0%, #f7fbfd 100%);
+        }
+
+        .selected-meta__value {
+            margin-top: 6px;
+            color: #0b5f79;
+            font-size: 14px;
+            font-weight: 900;
+            line-height: 1.25;
+        }
+
+        .center-map {
+            min-width: 0;
+        }
+
+        .map-frame {
+            width: 100%;
+            height: 100%;
+            min-height: 580px;
+            overflow: hidden;
+            border: 1px solid #c7d7df;
+            border-radius: 8px;
+            box-shadow: 0 24px 58px rgba(18, 38, 63, 0.14);
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card {
+            overflow: hidden;
+            border-top: 5px solid #168aad;
+        }
+
+        .card__body {
+            padding: 18px;
+        }
+
+        .card__title {
+            margin-bottom: 12px;
+            color: #0f2f44;
+            font-size: 21px;
+            font-weight: 900;
+            line-height: 1.25;
+        }
+
+        .card__text {
+            color: #536274;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .detail-subtitle {
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e3edf3;
+            color: #172033;
+            font-weight: 900;
+        }
+
+        .detail-line {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 5px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #edf3f7;
+        }
+
+        .detail-label {
+            margin-bottom: 0;
+            color: #0b5f79;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .detail-tag {
+            display: inline-flex;
+            margin-top: 4px;
+            padding: 8px 11px;
+            border-radius: 8px;
+            background: #e5f6ee;
+            color: #176a3a;
+            font-weight: 900;
+        }
+
+        .btn {
+            width: 100%;
+            min-height: 44px;
+            border: 0;
+            border-radius: 8px;
+            color: white;
+            background: linear-gradient(135deg, #0b5f79, #168aad);
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        .right-note {
+            padding: 14px;
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.45;
+            background: linear-gradient(180deg, #ffffff 0%, #f7fbfd 100%);
+        }
+
+        .bottom-nav {
+            display: none;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            z-index: 9999;
+        }
+
+        .modal.is-open {
+            display: block;
+        }
+
+        .modal__backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .modal__dialog {
+            position: relative;
+            width: min(520px, 92vw);
+            margin: 8vh auto 0;
+            padding: 18px;
+            border: 1px solid rgba(67, 196, 101, 0.25);
+            border-radius: 8px;
+            background: #ffffff;
+            box-shadow: 0 18px 70px rgba(0, 0, 0, 0.55);
+        }
+
+        .modal__title {
+            margin-bottom: 8px;
+            color: #0b5f79;
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .modal__text {
+            margin-bottom: 14px;
+            color: #536274;
+            font-size: 13.5px;
+            line-height: 1.5;
+        }
+
+        .modal__actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .modal__actions .btn {
+            width: auto;
+            min-width: 112px;
+            padding: 0 16px;
+        }
+
+        .btn--ghost {
+            border: 1px solid #d7e3ea;
+            color: #203044;
+            background: #f8fbfd;
+        }
+
+        .slot-item {
+            padding: 12px;
+            border: 1px solid #d7e3ea;
+            border-radius: 8px;
+            background: #f8fbfd;
+        }
+
+        .leaflet-control-layers {
+            border: 1px solid #d7e3ea !important;
+            border-radius: 8px !important;
+            color: #203044;
+            background: rgba(255, 255, 255, 0.96) !important;
+            box-shadow: 0 14px 34px rgba(18, 38, 63, 0.16) !important;
+        }
+
+        .leaflet-control-layers-expanded {
+            padding: 10px 12px;
+        }
+
+        .leaflet-control-layers label {
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .leaflet-control-layers-separator {
+            border-top-color: #d7e3ea;
+        }
+
+        .map-layer-dropdown {
+            min-width: 270px;
+            color: #111827;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .map-layer-toggle {
+            width: 100%;
+            min-height: 42px;
+            border: 1px solid #d7e3ea;
+            border-radius: 8px;
+            color: #111827;
+            background: #ffffff;
+            box-shadow: 0 14px 34px rgba(18, 38, 63, 0.16);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 900;
+            text-align: left;
+            padding: 10px 12px;
+        }
+
+        .map-layer-toggle:hover {
+            border-color: #9eb9c8;
+            box-shadow: 0 16px 38px rgba(18, 38, 63, 0.20);
+        }
+
+        .map-layer-panel {
+            display: none;
+            margin-top: 8px;
+            padding: 10px;
+            border: 1px solid #d7e3ea;
+            border-radius: 8px;
+            background: #ffffff;
+            box-shadow: 0 18px 46px rgba(18, 38, 63, 0.18);
+        }
+
+        .map-layer-dropdown.is-open .map-layer-panel {
+            display: block;
+        }
+
+        .map-layer-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 9px 8px;
+            border-radius: 8px;
+            color: #111827;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.35;
+        }
+
+        .map-layer-option:hover {
+            color: #0b5f79;
+            background: #e8f6fb;
+        }
+
+        .map-layer-option input {
+            margin-top: 2px;
+            accent-color: #2dd4bf;
+        }
+
+        .kecamatan-label {
+            border: 1px solid rgba(11, 95, 121, 0.20);
+            border-radius: 8px;
+            padding: 4px 8px;
+            color: #0b5f79;
+            background: rgba(255, 255, 255, 0.88);
+            box-shadow: 0 8px 20px rgba(18, 38, 63, 0.15);
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        .kecamatan-label::before {
+            display: none;
+        }
+
+        .attribute-popup {
+            min-width: 280px;
+            max-width: 360px;
+        }
+
+        .attribute-popup__title {
+            margin-bottom: 8px;
+            font-weight: 900;
+            color: #073b22;
+        }
+
+        .attribute-popup__table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .attribute-popup__table td {
+            padding: 4px 6px;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+
+        .attribute-popup__table td:first-child {
+            width: 92px;
+            color: #475569;
+            font-weight: 800;
+        }
+
+        @media (max-width: 1100px) {
+            .layout {
+                grid-template-columns: 260px 1fr;
+            }
+
+            .right-panel {
+                grid-column: 1 / -1;
+                display: grid;
+                grid-template-columns: 1fr 260px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .page {
+                padding: 12px 12px 84px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 15px;
+            }
+
+            .topbar h1 {
+                font-size: 22px;
+            }
+
+            .topbar-summary {
+                width: 100%;
+            }
+
+            .summary-pill {
+                flex: 1;
+                justify-content: center;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .map-frame {
+                height: 68vh;
+                min-height: 420px;
+            }
+
+            .right-panel {
+                display: flex;
+            }
+
+            .bottom-nav {
+                position: fixed;
+                z-index: 9000;
+                right: 12px;
+                bottom: 12px;
+                left: 12px;
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+                padding: 8px;
+                border: 1px solid #d7e3ea;
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.96);
+                box-shadow: 0 16px 40px rgba(18, 38, 63, 0.16);
+            }
+
+            .bottom-nav__item {
+                padding: 8px;
+                border-radius: 8px;
+                color: #64748b;
+                text-align: center;
+                text-decoration: none;
+                font-size: 12px;
+                font-weight: 800;
+            }
+
+            .bottom-nav__item--active {
+                color: #0b5f79;
+                background: #e8f6fb;
+            }
+
+            .bottom-nav__icon,
+            .bottom-nav__text {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="page" class="page">
+        <div class="topbar">
+            <div class="topbar-left">
+                <img class="brand-logo" src="assets/Unkhair.png" alt="Logo Unkhair">
+                <div>
+                    <h1>Dashboard Peta Koperasi</h1>
+                    <p>Peta lokasi wilayah Ternate, Maluku Utara</p>
+                </div>
+            </div>
+            <div class="topbar-summary">
+                <div class="summary-pill">18 Koperasi</div>
+                <div class="summary-pill">BIG OneMap</div>
+            </div>
+        </div>
+
+        <div class="layout">
+            <aside class="left-panel">
+                <section class="left-panel__section">
+                    <div class="left-dd-title">Koperasi</div>
+                    <div class="booking-hint">Pilih salah satu nama untuk diarahkan ke marker peta.</div>
+                    <div class="search-box">
+                        <input class="search-input" id="searchKoperasi" type="search" placeholder="Cari nama, jenis, kelurahan, kecamatan...">
+                        <div class="search-meta" id="searchMeta">18 koperasi ditampilkan</div>
+                    </div>
+                    <div class="lapangan-list" id="lapanganList"></div>
+                </section>
+
+                <section class="selected-meta">
+                    <div class="selected-meta__label">Terpilih:</div>
+                    <div class="selected-meta__value" id="selectedName">-</div>
+                </section>
+            </aside>
+
+            <main class="center-map">
+                <div class="map-frame" id="map"></div>
+            </main>
+
+            <section class="right-panel">
+                <div class="card">
+                    <div class="card__body">
+                        <div class="card__title" id="detailTitle">Detail Koperasi</div>
+                        <div class="card__text" id="detailText">Klik marker di peta untuk melihat detail koperasi.</div>
+                    </div>
+                </div>
+
+                <div class="right-note">
+                    Titik pusat peta: <b>Ternate</b> - Maluku Utara.
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="#" class="bottom-nav__item">
+            <span class="bottom-nav__icon">Data</span>
+            <span class="bottom-nav__text">Koperasi</span>
+        </a>
+        <a href="#" class="bottom-nav__item bottom-nav__item--active">
+            <span class="bottom-nav__icon">Peta</span>
+            <span class="bottom-nav__text">Lokasi</span>
+        </a>
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/esri-leaflet@3.0.12/dist/esri-leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-pip@1.1.0/leaflet-pip.min.js"></script>
+    <script>
+        const fields = [{"name":"KSP Multi Niaga","jenis":"Koperasi Simpan Pinjam","alamat":"Jl. Kakatua No. 96","kelurahan":"Kalumpang","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Simpan pinjam anggota, pembiayaan usaha, dan pinjaman modal.","lat":0.7883799517558536,"lng":127.38028652202583},{"name":"Kop. Perikanan Santo Alvin Pratama","jenis":"Koperasi Perikanan","alamat":"Kawasan Pelabuhan Perikanan Nusantara (PPN) Bastiong","kelurahan":"Bastiong Talangame","kecamatan":"Ternate Selatan","status":"Aktif","layanan":"Pengolahan dan distribusi hasil perikanan serta dukungan usaha nelayan.","lat":0.768282175510568,"lng":127.37745647074873},{"name":"Koperasi Maluku Kieraha","jenis":"Koperasi Serba Usaha","alamat":"Jl. Hasan Esa","kelurahan":"Takoma","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Simpan pinjam dan layanan usaha anggota.","lat":0.7807012185513957,"lng":127.38344277363528},{"name":"Koperasi Bakti Angkasa","jenis":"Koperasi Karyawan \/ Serba Usaha","alamat":"Jl. Kapt. Pattimura","kelurahan":"Stadion","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Simpan pinjam dan kebutuhan usaha anggota.","lat":0.7877407170650824,"lng":127.38365517038494},{"name":"KSP Maloko Kie Raha","jenis":"Koperasi Simpan Pinjam","alamat":"Jl. Gamayou","kelurahan":"Makassar Barat","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Pinjaman anggota dan simpanan koperasi.","lat":0.7961520199616338,"lng":127.37824678555154},{"name":"Koperasi TKBM Pelabuhan Ternate UUPJ","jenis":"Koperasi Tenaga Kerja Bongkar Muat","alamat":"Kawasan Pelabuhan Ahmad Yani","kelurahan":"Kota Baru","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Jasa bongkar muat pelabuhan dan kesejahteraan tenaga kerja.","lat":0.7820917555884228,"lng":127.38812780962303},{"name":"Primer Koperasi Angkatan Laut (Primkopal)","jenis":"Koperasi Serba Usaha","alamat":"Kawasan LANAL Ternate","kelurahan":"Akehuda","kecamatan":"Ternate Utara","status":"Aktif","layanan":"Simpan pinjam, pertokoan sembako\/atribut, dan pengadaan barang.","lat":0.8205396370994846,"lng":127.38537370996806},{"name":"Primkop Kartika Khairun","jenis":"Koperasi Konsumen","alamat":"Kawasan Kodim 1501 Ternate","kelurahan":"Muhajirin","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Toko dan penyedia jasa keuangan internal.","lat":0.7867698061236823,"lng":127.38832966764011},{"name":"Kopkar Sundari (PT. ASDP Indonesia Ferry)","jenis":"Koperasi Karyawan","alamat":"Kawasan ASDP Pelabuhan Ferry Ternate","kelurahan":"Bastiong Karance","kecamatan":"Ternate Selatan","status":"Aktif","layanan":"Pengelolaan pelabuhan penyeberangan dan kapal feri.","lat":0.7643559732120213,"lng":127.37498064065497},{"name":"KSU Bersahaja","jenis":"Koperasi Serba Usaha","alamat":"Jl. Cempaka","kelurahan":"Tanah Tinggi Barat","kecamatan":"Ternate Selatan","status":"Aktif","layanan":"Pertokoan\/ritel, simpan pinjam, dan jasa lainnya.","lat":0.7835742784672308,"lng":127.37307669291955},{"name":"KOP Pondok Pesantren Alkhairat","jenis":"Koperasi Konsumen dan Serba Usaha","alamat":"Jl. Kakatua No. 155","kelurahan":"Kalumpang","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Penyedia kebutuhan pokok santri, fotokopi, dan kantin.","lat":0.7895449556464236,"lng":127.38259501182581},{"name":"KPN Tirta Dharma (PDAM)","jenis":"Koperasi Pegawai Negeri Sipil dan Koperasi Karyawan","alamat":"Jl. Pemuda","kelurahan":"Sangaji Utara","kecamatan":"Ternate Utara","status":"Aktif","layanan":"Layanan keuangan, simpan pinjam, pertokoan, jasa, dan kesejahteraan anggota.","lat":0.8138863730373198,"lng":127.38649374359527},{"name":"KSP Masigaro Laha","jenis":"Koperasi Simpan Pinjam","alamat":"Jl. Sultan M. Djabir Sjah","kelurahan":"Gamalama","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Simpan pinjam anggota.","lat":0.795131048767659,"lng":127.38944668220897},{"name":"KOPKAR BUMN Kie Raha Indah (TELKOM)","jenis":"Koperasi Karyawan","alamat":"Jl. Kapitan Pattimura","kelurahan":"Kalumpang","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Simpan pinjam, penyediaan barang\/jasa, dan pengelolaan keuangan karyawan.","lat":0.7879877841787144,"lng":127.38227295852718},{"name":"KSU Pondok Penyuluh","jenis":"Koperasi Serba Usaha","alamat":"Jl. Jati Permai","kelurahan":"Jati Perumnas","kecamatan":"Ternate Selatan","status":"Aktif","layanan":"Pinjaman modal usaha, pendampingan, pemberdayaan, penyuluhan, dan konsultasi.","lat":0.7734604121206856,"lng":127.37373973751782},{"name":"Koperasi Jasa Angkutan Jaringan Trayek Issa","jenis":"Koperasi Jasa","alamat":"Jl. Pahlawan Revolusi","kelurahan":"Gamalama","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Pengaturan trayek angkutan kota (angkot).","lat":0.7936661598086431,"lng":127.38983641280969},{"name":"KPN Makurio (SMA 2)","jenis":"Koperasi Serba Usaha","alamat":"Jl. Ubo-Ubo","kelurahan":"Ubo-Ubo","kecamatan":"Ternate Selatan","status":"Aktif","layanan":"Penyedia atribut sekolah.","lat":0.7706755564759667,"lng":127.36962280178936},{"name":"KPN Mafuturu (SMA 1)","jenis":"Koperasi Serba Usaha","alamat":"Jl. KH Dewantoro","kelurahan":"Takoma","kecamatan":"Ternate Tengah","status":"Aktif","layanan":"Atribut sekolah dan unit produksi (kantin).","lat":0.781193755771647,"lng":127.38254386982979}];
+        const centerLatLng = [
+            0.8098933214735948,
+            127.33741541279758
+        ];
+
+        const lapanganList = document.getElementById('lapanganList');
+        const detailTitle = document.getElementById('detailTitle');
+        const detailText = document.getElementById('detailText');
+        const selectedName = document.getElementById('selectedName');
+        const searchKoperasi = document.getElementById('searchKoperasi');
+        const searchMeta = document.getElementById('searchMeta');
+
+        const map = L.map('map').setView(centerLatLng, 12);
+        window.__dashboardMap = map;
+        map.getContainer().addEventListener('contextmenu', event => event.preventDefault());
+
+        const osmLayer = L.tileLayer(
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }
+        ).addTo(map);
+
+        const batasWilayahService = 'https://kspservices.big.go.id/satupeta/rest/services/PUBLIK/BATAS_WILAYAH/MapServer';
+        const batasKabupatenKotaService = 'https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/Administrasi_AR_KabKota_50K/MapServer/0';
+        const batasKecamatanService = 'https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/Administrasi_AR_Kecamatan_10K/MapServer/0';
+        const batasKelurahanService = 'https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/Administrasi_AR_KelDesa_10K/MapServer/0';
+        const batasKspKabupatenKotaService = `${batasWilayahService}/2`;
+        const batasKspKecamatanService = `${batasWilayahService}/3`;
+        const ternateEnvelope = '126.0,0.15,127.6,1.35';
+        const wilayahTernateWhere = "WADMKK = 'Kota Ternate' AND WADMPR = 'Maluku Utara'";
+        const wilayahTernateKspWhere = "wadmkk = 'Kota Ternate' AND wadmpr = 'Maluku Utara'";
+
+        const batasKabupatenKotaRasterLayer = L.esri.dynamicMapLayer({
+            url: batasWilayahService,
+            layers: [2],
+            opacity: 0.45,
+            format: 'png32',
+            transparent: true,
+            attribution: 'BIG OneMap KSP'
+        });
+
+        const batasKecamatanRasterLayer = L.esri.dynamicMapLayer({
+            url: batasWilayahService,
+            layers: [3],
+            opacity: 0.62,
+            format: 'png32',
+            transparent: true,
+            attribution: 'BIG OneMap KSP'
+        });
+
+        const batasKabupatenKotaGroup = L.layerGroup();
+        const batasKecamatanGroup = L.layerGroup();
+        const batasKelurahanGroup = L.layerGroup();
+        let batasKabupatenKotaLoaded = false;
+        let batasKecamatanLoaded = false;
+        let batasKelurahanLoaded = false;
+
+        function buildGeojsonQueryUrl(serviceUrl, where, fields = '*') {
+            const params = new URLSearchParams({
+                where,
+                outFields: fields,
+                returnGeometry: 'true',
+                outSR: '4326',
+                f: 'json'
+            });
+
+            return `${serviceUrl}/query?${params.toString()}`;
+        }
+
+        function buildTernateSpatialGeojsonQueryUrl(serviceUrl, fields = '*') {
+            const params = new URLSearchParams({
+                where: '1=1',
+                geometry: ternateEnvelope,
+                geometryType: 'esriGeometryEnvelope',
+                inSR: '4326',
+                spatialRel: 'esriSpatialRelIntersects',
+                outFields: fields,
+                returnGeometry: 'true',
+                outSR: '4326',
+                f: 'json'
+            });
+
+            return `${serviceUrl}/query?${params.toString()}`;
+        }
+
+        function arcgisJsonToGeojson(data) {
+            if (data.type === 'FeatureCollection') {
+                return data;
+            }
+
+            return {
+                type: 'FeatureCollection',
+                features: (data.features || [])
+                    .filter(feature => feature.geometry && feature.geometry.rings)
+                    .map(feature => ({
+                        type: 'Feature',
+                        properties: feature.attributes || feature.properties || {},
+                        geometry: {
+                            type: feature.geometry.rings.length > 1 ? 'MultiPolygon' : 'Polygon',
+                            coordinates: feature.geometry.rings.length > 1
+                                ? feature.geometry.rings.map(ring => [ring])
+                                : feature.geometry.rings
+                        }
+                    }))
+            };
+        }
+
+        function isKotaTernateFeature(feature) {
+            const props = feature.properties || {};
+            const kabupaten = props.WADMKK || props.wadmkk || props.NAMOBJ || props.namobj || '';
+            const provinsi = props.WADMPR || props.wadmpr || '';
+
+            return kabupaten.toLowerCase() === 'kota ternate'
+                && (!provinsi || provinsi.toLowerCase() === 'maluku utara');
+        }
+
+        async function addGeojsonBoundaryLayer({
+            group,
+            primaryUrl,
+            fallbackUrl,
+            emptyMessage,
+            rasterFallback,
+            featureFilter = () => true,
+            style,
+            onEachFeature
+        }) {
+            const urls = [primaryUrl, fallbackUrl].filter(Boolean);
+
+            for (const url of urls) {
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = arcgisJsonToGeojson(await response.json());
+                    data.features = (data.features || []).filter(featureFilter);
+                    if (data.features.length === 0) {
+                        throw new Error(emptyMessage);
+                    }
+
+                    group.clearLayers();
+                    L.geoJSON(data, {
+                        style,
+                        onEachFeature
+                    }).addTo(group);
+                    return true;
+                } catch (error) {
+                    console.warn('Layer batas gagal dimuat dari sumber ini:', url, error);
+                }
+            }
+
+            group.clearLayers();
+            if (rasterFallback) {
+                group.addLayer(rasterFallback);
+            }
+            return false;
+        }
+
+        function loadBatasKabupatenKota() {
+            if (batasKabupatenKotaLoaded) {
+                return;
+            }
+
+            batasKabupatenKotaLoaded = true;
+            addGeojsonBoundaryLayer({
+                group: batasKabupatenKotaGroup,
+                primaryUrl: buildTernateSpatialGeojsonQueryUrl(
+                    batasKabupatenKotaService,
+                    'OBJECTID,NAMOBJ,WADMKK,WADMPR'
+                ),
+                fallbackUrl: buildGeojsonQueryUrl(
+                    batasKspKabupatenKotaService,
+                    wilayahTernateKspWhere,
+                    'objectid,namobj,wadmkk,wadmpr'
+                ),
+                emptyMessage: 'Data batas kabupaten/kota Ternate kosong.',
+                rasterFallback: batasKabupatenKotaRasterLayer,
+                featureFilter: isKotaTernateFeature,
+                style: () => ({
+                    color: '#0f766e',
+                    weight: 4,
+                    opacity: 1,
+                    fillColor: '#14b8a6',
+                    fillOpacity: 0.08,
+                    dashArray: '7 5'
+                }),
+                onEachFeature: (feature, layer) => {
+                    const props = feature.properties || {};
+                    const label = props.WADMKK || props.NAMOBJ || props.wadmkk || props.namobj || 'Kota Ternate';
+
+                    layer.bindTooltip(label, {
+                        sticky: true,
+                        className: 'kecamatan-label',
+                        opacity: 1
+                    });
+
+                    layer.bindPopup(`
+                        <b>${escapeHtml(label)}</b><br>
+                        Provinsi: ${escapeHtml(props.WADMPR || props.wadmpr || 'Maluku Utara')}
+                    `);
+                }
+            });
+        }
+
+        function loadBatasKecamatan() {
+            if (batasKecamatanLoaded) {
+                return;
+            }
+
+            batasKecamatanLoaded = true;
+            addGeojsonBoundaryLayer({
+                group: batasKecamatanGroup,
+                primaryUrl: buildTernateSpatialGeojsonQueryUrl(
+                    batasKecamatanService,
+                    'OBJECTID,NAMOBJ,WADMKC,WADMKK,WADMPR'
+                ),
+                fallbackUrl: buildGeojsonQueryUrl(
+                    batasKspKecamatanService,
+                    wilayahTernateKspWhere,
+                    'objectid,namobj,wadmkc,wadmkk,wadmpr'
+                ),
+                emptyMessage: 'Data batas kecamatan Ternate kosong.',
+                rasterFallback: batasKecamatanRasterLayer,
+                featureFilter: isKotaTernateFeature,
+                style: () => ({
+                    color: '#b91c1c',
+                    weight: 3,
+                    opacity: 1,
+                    fillColor: '#ef4444',
+                    fillOpacity: 0.06
+                }),
+                onEachFeature: (feature, layer) => {
+                    const props = feature.properties || {};
+                    const label = props.WADMKC || props.NAMOBJ || props.wadmkc || props.namobj || 'Kecamatan';
+
+                    layer.bindTooltip(label, {
+                        permanent: true,
+                        direction: 'center',
+                        className: 'kecamatan-label',
+                        opacity: 1
+                    });
+
+                    layer.on('contextmenu', contextEvent => {
+                        L.popup()
+                            .setLatLng(contextEvent.latlng)
+                            .setContent(`
+                                <b>${escapeHtml(label)}</b><br>
+                                Kabupaten/Kota: ${escapeHtml(props.WADMKK || props.wadmkk || 'Kota Ternate')}<br>
+                                Provinsi: ${escapeHtml(props.WADMPR || props.wadmpr || 'Maluku Utara')}
+                            `)
+                            .openOn(map);
+                    });
+                }
+            });
+        }
+
+        function loadBatasKelurahan() {
+            if (batasKelurahanLoaded) {
+                return;
+            }
+
+            batasKelurahanLoaded = true;
+            addGeojsonBoundaryLayer({
+                group: batasKelurahanGroup,
+                primaryUrl: buildTernateSpatialGeojsonQueryUrl(
+                    batasKelurahanService,
+                    'OBJECTID,NAMOBJ,WADMKD,WADMKC,WADMKK,WADMPR,TIPADM'
+                ),
+                emptyMessage: 'Data batas kelurahan Ternate kosong.',
+                featureFilter: isKotaTernateFeature,
+                style: () => ({
+                    color: '#7c3aed',
+                    weight: 1.8,
+                    opacity: 0.95,
+                    fillColor: '#a78bfa',
+                    fillOpacity: 0.025,
+                    dashArray: '3 4'
+                }),
+                onEachFeature: (feature, layer) => {
+                    const props = feature.properties || {};
+                    const label = props.WADMKD || props.NAMOBJ || 'Kelurahan/Desa';
+                    const kecamatan = props.WADMKC || '-';
+
+                    layer.bindTooltip(label, {
+                        sticky: true,
+                        className: 'kecamatan-label',
+                        opacity: 1
+                    });
+
+                    layer.bindPopup(`
+                        <b>${escapeHtml(label)}</b><br>
+                        Kecamatan: ${escapeHtml(kecamatan)}<br>
+                        Kabupaten/Kota: ${escapeHtml(props.WADMKK || 'Kota Ternate')}<br>
+                        Provinsi: ${escapeHtml(props.WADMPR || 'Maluku Utara')}
+                    `);
+                }
+            });
+        }
+
+        const koperasiLayer = L.layerGroup().addTo(map);
+        const bufferLayer = L.layerGroup();
+        const nearestNeighborLayer = L.layerGroup();
+        const markers = new Map();
+
+        const kecamatanFields = ['OBJECTID', 'NAMOBJ', 'WADMKC', 'WADMKK', 'WADMPR'];
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatAttributeValue(value) {
+            return value === null || value === undefined || value === '' ? 'Null' : escapeHtml(value);
+        }
+
+        function countKoperasiInPolygon(geometry) {
+            if (!geometry) {
+                return 0;
+            }
+
+            return fields.filter(field => {
+                const point = L.latLng(Number(field.lat), Number(field.lng));
+                return leafletPip.pointInLayer(point, geometry).length > 0;
+            }).length;
+        }
+
+        function renderKecamatanPopup(props, totalKoperasi) {
+            const title = props.WADMKC || props.NAMOBJ || props.wadmkc || props.namobj || 'Informasi Kecamatan';
+            const rows = [
+                ['objectid', props.OBJECTID || props.objectid],
+                ['namobj', props.NAMOBJ || props.namobj || props.WADMKC || props.wadmkc],
+                ['wadmkk', props.WADMKK || props.wadmkk],
+                ['wadmpr', props.WADMPR || props.wadmpr],
+                ['shape', 'Polygon'],
+                ['total koperasi', totalKoperasi]
+            ].map(([field, value]) => `
+                    <tr>
+                        <td>${field}</td>
+                        <td>${formatAttributeValue(value)}</td>
+                    </tr>
+                `).join('');
+
+            return `
+                <div class="attribute-popup">
+                    <div class="attribute-popup__title">${escapeHtml(title)}</div>
+                    <table class="attribute-popup__table">
+                        ${rows}
+                    </table>
+                </div>
+            `;
+        }
+
+        function showKecamatanInfo(latlng) {
+            if (!map.hasLayer(batasKecamatanGroup)) {
+                L.popup()
+                    .setLatLng(latlng)
+                    .setContent('Aktifkan layer KSP - Batas Kecamatan dulu.')
+                    .openOn(map);
+                return;
+            }
+
+            L.esri.query({
+                url: batasKecamatanService
+            })
+                .where("wadmkk = 'Kota Ternate' AND wadmpr = 'Maluku Utara'")
+                .intersects(latlng)
+                .fields(kecamatanFields)
+                .run((error, featureCollection) => {
+                    if (error) {
+                        L.popup()
+                            .setLatLng(latlng)
+                            .setContent('Data kecamatan belum bisa dimuat dari BIG.')
+                            .openOn(map);
+                        return;
+                    }
+
+                    const feature = featureCollection && featureCollection.features && featureCollection.features[0];
+                    if (!feature) {
+                        L.popup()
+                            .setLatLng(latlng)
+                            .setContent('Tidak ada data kecamatan pada titik ini.')
+                            .openOn(map);
+                        return;
+                    }
+
+                    const totalKoperasi = countKoperasiInPolygon(L.geoJSON(feature));
+
+                    L.popup({ maxWidth: 420 })
+                        .setLatLng(latlng)
+                        .setContent(renderKecamatanPopup(feature.properties || {}, totalKoperasi))
+                        .openOn(map);
+                });
+        }
+
+        map.on('contextmenu', event => {
+            showKecamatanInfo(event.latlng);
+        });
+
+        function setActiveList(name) {
+            document.querySelectorAll('.lapangan-item').forEach(item => {
+                item.classList.toggle('is-active', item.dataset.name === name);
+            });
+        }
+
+        function setDetail(field) {
+            window.__selectedField = field;
+            detailTitle.textContent = field.name;
+            selectedName.textContent = field.name;
+            setActiveList(field.name);
+
+            detailText.innerHTML = `
+                <div class="detail-subtitle">Rincian Koperasi</div>
+                <div class="detail-line">
+                    <div class="detail-label">Nama Koperasi</div>
+                    <div>${escapeHtml(field.name)}</div>
+                </div>
+                <div class="detail-line">
+                    <div class="detail-label">Jenis Koperasi</div>
+                    <div>${escapeHtml(field.jenis)}</div>
+                </div>
+                <div class="detail-line">
+                    <div class="detail-label">Alamat</div>
+                    <div>${escapeHtml(field.alamat)}</div>
+                </div>
+                <div class="detail-line">
+                    <div class="detail-label">Kelurahan</div>
+                    <div>${escapeHtml(field.kelurahan)}</div>
+                </div>
+                <div class="detail-line">
+                    <div class="detail-label">Kecamatan</div>
+                    <div>${escapeHtml(field.kecamatan)}</div>
+                </div>
+                <div class="detail-line">
+                    <div class="detail-label">Produk/Layanan</div>
+                    <div>${escapeHtml(field.layanan)}</div>
+                </div>
+                <div class="detail-tag">Status: ${field.status}</div>
+            `;
+        }
+        function focusField(field) {
+            const latLng = [Number(field.lat), Number(field.lng)];
+            map.setView(latLng, 14, { animate: true });
+            setDetail(field);
+
+            const marker = markers.get(field.name);
+            if (marker) {
+                marker.openPopup();
+            }
+        }
+
+        fields.forEach(field => {
+            const searchableText = [
+                field.name,
+                field.jenis,
+                field.alamat,
+                field.kelurahan,
+                field.kecamatan,
+                field.status,
+                field.layanan
+            ].join(' ').toLowerCase();
+
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'lapangan-item';
+            item.dataset.name = field.name;
+            item.dataset.search = searchableText;
+            item.textContent = field.name;
+            item.title = `${field.lat}, ${field.lng}`;
+            item.addEventListener('click', () => focusField(field));
+            lapanganList.appendChild(item);
+
+            const marker = L.marker([Number(field.lat), Number(field.lng)]).addTo(koperasiLayer);
+            marker.bindPopup(`<b>${field.name}</b>`);
+            marker.on('click', () => setDetail(field));
+            markers.set(field.name, marker);
+
+            L.circle([Number(field.lat), Number(field.lng)], {
+                radius: 500,
+                color: '#2dd4bf',
+                weight: 1.5,
+                opacity: 0.85,
+                fillColor: '#2dd4bf',
+                fillOpacity: 0.12
+            })
+                .bindPopup(`<b>Buffer Analisis</b><br>${field.name}<br>Radius 500 meter`)
+                .addTo(bufferLayer);
+        });
+
+        fields.forEach(field => {
+            let nearest = null;
+            let nearestDistance = Infinity;
+            const from = L.latLng(Number(field.lat), Number(field.lng));
+
+            fields.forEach(candidate => {
+                if (candidate.name === field.name) {
+                    return;
+                }
+
+                const to = L.latLng(Number(candidate.lat), Number(candidate.lng));
+                const distance = map.distance(from, to);
+                if (distance < nearestDistance) {
+                    nearest = candidate;
+                    nearestDistance = distance;
+                }
+            });
+
+            if (!nearest) {
+                return;
+            }
+
+            L.polyline([
+                [Number(field.lat), Number(field.lng)],
+                [Number(nearest.lat), Number(nearest.lng)]
+            ], {
+                color: '#facc15',
+                weight: 2,
+                opacity: 0.72,
+                dashArray: '6 6'
+            })
+                .bindPopup(`<b>Nearest Neighbor</b><br>${field.name}<br>terdekat dengan<br>${nearest.name}<br>${Math.round(nearestDistance)} meter`)
+                .addTo(nearestNeighborLayer);
+        });
+
+        function filterKoperasiList() {
+            const query = searchKoperasi.value.trim().toLowerCase();
+            let visibleCount = 0;
+
+            document.querySelectorAll('.lapangan-item').forEach(item => {
+                const isVisible = item.dataset.search.includes(query);
+                item.hidden = !isVisible;
+                visibleCount += isVisible ? 1 : 0;
+
+                const marker = markers.get(item.dataset.name);
+                if (!marker) {
+                    return;
+                }
+
+                if (isVisible) {
+                    marker.addTo(koperasiLayer);
+                } else {
+                    marker.removeFrom(koperasiLayer);
+                }
+            });
+
+            searchMeta.textContent = `${visibleCount} koperasi ditampilkan`;
+        }
+
+        searchKoperasi.addEventListener('input', filterKoperasiList);
+
+        const layerDropdown = L.control({ position: 'topright' });
+
+        layerDropdown.onAdd = () => {
+            const container = L.DomUtil.create('div', 'map-layer-dropdown');
+            container.innerHTML = `
+                <button type="button" class="map-layer-toggle">Layer & Analisis</button>
+                <div class="map-layer-panel">
+                    <label class="map-layer-option">
+                        <input type="checkbox" data-layer="osm" checked>
+                        <span>OpenStreetMap</span>
+                    </label>
+                    <label class="map-layer-option">
+                        <input type="checkbox" data-layer="koperasi" checked>
+                        <span>Titik Koperasi</span>
+                    </label>
+                    <label class="map-layer-option">
+                        <input type="checkbox" data-layer="kecamatan">
+                        <span>KSP - Batas Kecamatan</span>
+                    </label>
+                    <label class="map-layer-option">
+                        <input type="checkbox" data-layer="kabupaten">
+                        <span>KSP - Batas Kabupaten/Kota Area</span>
+                    </label>
+                    <label class="map-layer-option">
+                        <input type="checkbox" data-layer="kelurahan">
+                        <span>KSP - Batas Kelurahan</span>
+                    </label>
+                    <label class="map-layer-option">
+                        <input type="checkbox" data-layer="buffer">
+                        <span>Buffer Analisis per Koperasi</span>
+                    </label>
+                    <label class="map-layer-option">
+                        <input type="checkbox" data-layer="nearest">
+                        <span>Nearest Neighbor</span>
+                    </label>
+                </div>
+            `;
+
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.disableScrollPropagation(container);
+
+            const toggle = container.querySelector('.map-layer-toggle');
+            toggle.addEventListener('click', () => {
+                container.classList.toggle('is-open');
+            });
+
+            const layerMap = {
+                osm: osmLayer,
+                koperasi: koperasiLayer,
+                kecamatan: batasKecamatanGroup,
+                kabupaten: batasKabupatenKotaGroup,
+                kelurahan: batasKelurahanGroup,
+                buffer: bufferLayer,
+                nearest: nearestNeighborLayer
+            };
+
+            container.querySelectorAll('input[data-layer]').forEach(input => {
+                input.addEventListener('change', event => {
+                    const layer = layerMap[event.target.dataset.layer];
+                    if (!layer) {
+                        return;
+                    }
+
+                    if (event.target.checked) {
+                        if (event.target.dataset.layer === 'kecamatan') {
+                            loadBatasKecamatan();
+                        }
+
+                        if (event.target.dataset.layer === 'kabupaten') {
+                            loadBatasKabupatenKota();
+                        }
+
+                        if (event.target.dataset.layer === 'kelurahan') {
+                            loadBatasKelurahan();
+                        }
+
+                        layer.addTo(map);
+                    } else {
+                        map.removeLayer(layer);
+                    }
+                });
+            });
+
+            return container;
+        };
+
+        layerDropdown.addTo(map);
+
+    </script>
+</body>
+</html>
+
